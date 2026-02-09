@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Wiki News</title>
+    <style>
+        body { font-family: sans-serif; background: #0d1117; color: white; padding: 20px; text-align: center; }
+        .status-bar { background: #21262d; padding: 10px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem; color: #00ff88; }
+        .news-card { background: #161b22; padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 5px solid #00ff88; text-align: left; animation: fadeIn 0.5s; }
+        h1 { color: #00ff88; }
+        #news-container { margin-top: 20px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <h1>Wikipedia News</h1>
+    <div class="status-bar" id="status">Initializing...</div>
+    <div id="news-container">Fetching data...</div>
+
+    <script>
+        async function fetchNews() {
+            const statusBox = document.getElementById('status');
+            const url = "https://en.wikipedia.org/w/api.php?action=parse&page=Portal:Current_events&format=json&origin=*&prop=text";
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                const htmlContent = data.parse.text['*'];
+
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlContent, 'text/html');
+                const events = doc.querySelectorAll('.description > ul > li');
+                
+                let newsHtml = "";
+                events.forEach((event, index) => {
+                    if(index < 8) { // Top 8 items
+                        newsHtml += `<div class="news-card">${event.innerHTML}</div>`;
+                    }
+                });
+
+                document.getElementById('news-container').innerHTML = newsHtml;
+                
+                // Update the timestamp so you see it refreshing
+                const now = new Date().toLocaleTimeString();
+                statusBox.innerText = "Last Updated: " + now + " (Auto-refreshing every 5s)";
+                
+            } catch (error) {
+                statusBox.innerText = "Connection Error. Retrying...";
+            }
+        }
+
+        // Run immediately when page loads
+        fetchNews();
+
+        // REFRESH LOGIC: Runs the function every 5000 milliseconds (5 seconds)
+        setInterval(fetchNews, 5000);
+    </script>
+</body>
+</html>
